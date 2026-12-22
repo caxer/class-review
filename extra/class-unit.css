@@ -1,0 +1,62 @@
+.cu-page, .cu-content { display: grid; gap: 16px; min-width: 0; }
+.cu-page h3, .cu-page p { margin: 0; }
+.cu-en { font-family: var(--font-en); overflow-wrap: anywhere; white-space: pre-wrap; }
+.cu-page .btn { justify-self: start; }
+.cu-page input { width: 100%; min-width: 0; font: inherit; font-family: var(--font-en); color: var(--ink); background: var(--bg); border: 2px solid var(--line); border-radius: 12px; padding: 6px 10px; }
+.cu-page input:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+
+/* 單字表：桌面兩欄，每列 原形＋中文 | 過去式 | 過去分詞 */
+.cu-word-top { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.cu-words { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px 24px; }
+@media (min-width: 1100px) { .cu-words { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cu-words .cu-word-head { display: none; } }
+.cu-word { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; padding: 6px 10px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); }
+.cu-word-head { background: none; border: 0; padding-block: 0; font-size: .83rem; color: var(--muted); }
+.cu-base, .cu-form { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cu-n { color: var(--muted); font-size: .83rem; min-width: 1.8em; font-variant-numeric: tabular-nums; }
+.cu-b { font-size: 1.12rem; }
+.cu-zh { color: var(--muted); font-size: .9rem; white-space: nowrap; }
+.cu-form .cu-en { font-size: 1.05rem; }
+.cu-pp .cu-en { color: var(--green); background: var(--green-soft); border-radius: 6px; padding: 0 4px; }
+.cu-quiz .cu-prompt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 1.1rem; }
+.cu-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cu-quiz > .btn { margin-right: 8px; }
+.cu-feedback { border-radius: 12px; padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cu-feedback.good { background: var(--green-soft); color: var(--green); }
+.cu-feedback.bad { background: var(--red-soft); color: var(--red); }
+div.cu-feedback { display: grid; }
+div.cu-feedback p { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+
+/* 文法重點 */
+.cu-grammar { gap: 8px; }
+.cu-example { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 12px; border-radius: 12px; background: var(--bg); }
+.cu-example .cu-en { font-size: 1.05rem; }
+
+/* 演練與作業 */
+.cu-set-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.cu-set-top h3 { margin-right: auto; }
+.cu-read { display: flex; align-items: center; gap: 8px; }
+.cu-passage { font-family: var(--font-en); font-size: 1.05rem; line-height: 1.75; padding: 12px 16px; border-radius: 12px; background: var(--bg); display: grid; gap: 6px; max-width: 80ch; overflow-wrap: anywhere; }
+.cu-item { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.cu-q { font-size: 1.08rem; line-height: 1.6; }
+.cu-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.cu-options.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cu-page .cu-option { justify-self: stretch; display: flex; gap: 6px; align-items: baseline; text-align: left; padding: 6px 10px; min-width: 0; }
+.cu-option:disabled { opacity: 1; }
+.cu-option:disabled:not(.good):not(.bad) { color: var(--muted); }
+.cu-letter { flex: none; color: var(--muted); font-family: var(--font-en); }
+.cu-fill { display: flex; gap: 8px; align-items: center; }
+.cu-fill input { flex: 1; }
+.cu-fill .btn { flex: none; }
+
+@media (max-width: 700px) {
+  .cu-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cu-options.wide { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .cu-word { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cu-word .cu-base { grid-column: 1 / -1; }
+  .cu-word-head { display: none; }
+  .cu-fields { grid-template-columns: 1fr; }
+  .cu-fill { flex-wrap: wrap; }
+  .cu-fill input { flex-basis: 100%; }
+}
