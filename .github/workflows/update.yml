@@ -1,0 +1,83 @@
+# 網站「更新考卷」按鈕觸發的雲端工作：抓補習班通知 → 用 Claude API 解析新考卷 → 題庫有變才重新發布這個網站。
+# 原始檔是私有 repo 的 web/update.yml，每次發布網站都會整份蓋過來，不要直接改這裡。
+# 放在公開 repo 是因為執行免費，但執行紀錄任何人都看得到：每一步先把輸出導到 $RUNNER_TEMP/update.log，
+# 最後存回私有 repo 的 .local/cloud-update.log，公開紀錄只有步驟名稱和成功或失敗。
+# 祕密放在 update 環境，只有 main 分支拿得到：ANTHROPIC_API_KEY（解析用）、DATA_KEY（.local/data-key）、
+# SRC_DEPLOY_KEY（私有 repo 的部署金鑰）、SITE_DEPLOY_KEY（這個 repo 的部署金鑰）。
+name: 更新考卷
+run-name: 更新考卷
+on:
+  workflow_dispatch:
+concurrency:
+  group: update
+  cancel-in-progress: false
+permissions: {}
+# 排序（localeCompare）用系統語系：既有資料都在 zh-TW 產生，雲端也要一樣，PDF 的順序與網站指紋才對得上
+env:
+  LANG: zh_TW.UTF-8
+defaults:
+  run:
+    working-directory: src
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment: update
+    timeout-minutes: 90
+    steps:
+      # 兩把部署金鑰用 SSH 主機別名分開：src: 是私有 repo，site: 是這個 repo
+      - name: 取得程式和資料
+        working-directory: .
+        env:
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+          SRC_DEPLOY_KEY: ${{ secrets.SRC_DEPLOY_KEY }}
+          SITE_DEPLOY_KEY: ${{ secrets.SITE_DEPLOY_KEY }}
+        run: |
+          exec >> "$RUNNER_TEMP/update.log" 2>&1
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SRC_DEPLOY_KEY" > ~/.ssh/src
+          printf '%s\n' "$SITE_DEPLOY_KEY" > ~/.ssh/site
+          chmod 600 ~/.ssh/src ~/.ssh/site
+          printf 'Host src site\n  HostName github.com\n  User git\n  IdentityFile ~/.ssh/%%n\n  IdentitiesOnly yes\n' > ~/.ssh/config
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > ~/.ssh/known_hosts
+          git config --global user.name class-review
+          git config --global user.email class-review@users.noreply.github.com
+          git clone -q --depth 1 src:caxer/class-review-src.git src
+          printf '%s\n' "$DATA_KEY" > src/.local/data-key
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 安裝套件與 Claude Code
+        run: |
+          exec >> "$RUNNER_TEMP/update.log" 2>&1
+          npm ci
+          npm install -g @anthropic-ai/claude-code
+          sudo apt-get install -y -qq fonts-noto-cjk
+      - name: 確認 Claude API 可用
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          exec >> "$RUNNER_TEMP/update.log" 2>&1
+          claude -p "只回覆 OK" --output-format json --tools "" --model claude-opus-5-5 | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);console.log(r.is_error?"失敗："+r.result:"Claude API 可用");process.exit(r.is_error?1:0)})'
+      # 步驟名稱含「登入」：網站按鈕看到這步失敗就顯示「App 登入失效」
+      - name: 檢查補習班登入
+        run: |
+          exec >> "$RUNNER_TEMP/update.log" 2>&1
+          node -e "import('./lib/hsinru.mjs').then(m => m.session()).then(() => console.log('登入有效'))"
+      - name: 更新考卷
+        timeout-minutes: 75
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_MODEL: claude-opus-5-5
+          PARSE_LIMIT: 12
+          PARSE_ABORT: 40
+          SITE_REMOTE: site:caxer/class-review.git
+        run: |
+          exec >> "$RUNNER_TEMP/update.log" 2>&1
+          node cli.mjs auto
+      # 逾時或中途失敗也要把資料（換新的 App 登入 token、已完成的解析）和這次的紀錄推回私有 repo
+      - name: 資料推回
+        if: always()
+        run: |
+          exec >> "$RUNNER_TEMP/update.log" 2>&1
+          cp "$RUNNER_TEMP/update.log" .local/cloud-update.log
+          node scripts/state-git.mjs "雲端更新收尾"
